@@ -60,23 +60,24 @@ export default function CardFileConverter({ onHome }: Props) {
   const [page, setPage] = useState(0);
 
   const handleFiles = async (list: File[]) => {
-    setError(''); setParsed(null); setT464Files([]); setRejFiles([]); setQuery(''); setPage(0); setT464Page(0);
+    setError(''); setQuery(''); setPage(0); setT464Page(0);
     if (!list.length) return;
-    setFileName(list.length > 1 ? `${list.length} files` : list[0].name);
     try {
       // Mastercard ATM (T464) reports are fixed-width text: read byte-for-byte (latin-1) so positions stay exact
       const loaded = await Promise.all(list.map(async f => ({ name: f.name, buf: await f.arrayBuffer() })));
       const texts = loaded.map(f => ({ name: f.name, text: new TextDecoder('latin1').decode(f.buf) }));
-      if (texts.some(t => isT464(t.text))) {
-        setMask(true);
-        setT464Files(texts.filter(t => isT464(t.text)));
+      // Files are added to the ones already loaded (a file with the same name is replaced)
+      const addTo = (prev: { name: string; text: string }[], add: { name: string; text: string }[]) =>
+        [...prev.filter(p => !add.some(a => a.name === p.name)), ...add];
+      const mc = texts.filter(t => isT464(t.text));
+      const rj = texts.filter(t => !isT464(t.text) && isRejection(t.text));
+      if (mc.length || rj.length) {
+        setParsed(null);
+        if (mc.length) { if (!rejFiles.length && !t464Files.length) setMask(true); setT464Files(p => addTo(p, mc)); }
+        if (rj.length) { if (!rejFiles.length && !t464Files.length) setMask(false); setRejFiles(p => addTo(p, rj)); }
         return;
       }
-      if (texts.some(t => isRejection(t.text))) {
-        setMask(false); // the rejection report is used to follow up on specific cards, so full numbers are shown by default
-        setRejFiles(texts.filter(t => isRejection(t.text)));
-        return;
-      }
+      setT464Files([]); setRejFiles([]);
       const text = new TextDecoder('utf-8').decode(loaded[0].buf);
       if (looksBinary(text)) {
         setError('This looks like a binary file (not plain text), so it cannot be converted yet. Please share a sample so this format can be added.');
@@ -179,8 +180,20 @@ export default function CardFileConverter({ onHome }: Props) {
           className="border-2 border-dashed border-slate-300 hover:border-[#1CA7E0] bg-white rounded-2xl p-8 text-center cursor-pointer transition-colors"
           id="converter-dropzone">
           <Upload className="w-8 h-8 mx-auto text-slate-400 mb-2" />
-          <p className="text-sm font-semibold text-slate-700">{fileName ? `Loaded: ${fileName}` : 'Upload Master Card file'}</p>
+          <p className="text-sm font-semibold text-slate-700">{t464Files.length + rejFiles.length > 0 ? 'Add more files' : fileName ? `Loaded: ${fileName}` : 'Upload Master Card file'}</p>
         </div>
+
+        {(t464Files.length > 0 || rejFiles.length > 0) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {[...t464Files.map(f => ({ ...f, k: 't' })), ...rejFiles.map(f => ({ ...f, k: 'r' }))].map(f => (
+              <span key={f.k + f.name} className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-full pl-3 pr-2 py-1 text-[11px] font-mono text-slate-600">
+                {f.name}
+                <button onClick={() => (f.k === 't' ? setT464Files(p => p.filter(x => x.name !== f.name)) : setRejFiles(p => p.filter(x => x.name !== f.name)))} className="text-slate-400 hover:text-rose-600 cursor-pointer leading-none" aria-label="Remove file">&times;</button>
+              </span>
+            ))}
+            <button onClick={() => { setT464Files([]); setRejFiles([]); setFileName(''); }} className="text-[11px] font-semibold text-slate-400 hover:text-rose-600 cursor-pointer">Clear all</button>
+          </div>
+        )}
 
         {error && (
           <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 text-sm rounded-xl p-4">

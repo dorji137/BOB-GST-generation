@@ -1,3 +1,4 @@
+import { dateLabel } from './dateLabel';
 // Parser for the Mastercard "ERROR DETAIL - MESSAGE LEVEL REJECT" report (T140): text report, one block per rejected message.
 
 export interface RejRecord {
@@ -182,12 +183,8 @@ export async function buildRejectionWorkbook(r: RejResult): Promise<Blob> {
   return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
-// File name: Mastercard_REJ_Details DDMMYYYY (RUN DATE of the report; a range if several dates)
+// File name: Mastercard_REJ_Details <date label> (RUN DATE of each report)
 export function rejFileName(r: RejResult): string {
-  const days = Array.from(new Set(r.reportDates))
-    .map(d => ({ d, t: Date.UTC(+d.slice(4), +d.slice(2, 4) - 1, +d.slice(0, 2)) }))
-    .sort((a, b) => a.t - b.t)
-    .map(x => x.d);
-  const date = days.length === 0 ? '' : days.length === 1 ? days[0] : `${days[0]}-${days[days.length - 1]}`;
+  const date = dateLabel(r.reportDates);
   return date ? `Mastercard_REJ_Details ${date}.xlsx` : 'Mastercard_REJ_Details.xlsx';
 }
