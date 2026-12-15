@@ -42,7 +42,7 @@ import {
   Download
 } from 'lucide-react';
 
-export default function App() {
+export default function App({ onHome }: { onHome?: () => void } = {}) {
   const [rawText, setRawText] = useState<string>('');
   const [parsedRows, setParsedRows] = useState<Array<Record<string, any>>>([]);
   const [headers, setHeaders] = useState<string[]>([]);
@@ -275,6 +275,11 @@ export default function App() {
             </div>
           </div>
           <div className="flex items-center gap-4 text-xs font-medium text-slate-500">
+            {onHome && (
+              <button onClick={onHome} className="px-3 py-1.5 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0B7BAE] rounded-lg border border-slate-200 transition-colors cursor-pointer" id="btn-home">
+                &larr; Home
+              </button>
+            )}
             <span className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full text-emerald-800 font-semibold shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               Secure Audit System Live

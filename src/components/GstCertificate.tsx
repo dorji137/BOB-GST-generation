@@ -129,6 +129,7 @@ export default function GstCertificate({ summary, settings }: GstCertificateProp
       pdfNode.style.display = 'block';
 
       const pdf = new jsPDF('p', 'mm', 'a4');
+      pdf.setProperties({ title: `GST Deduction Certificate - ${summary.monthName}`, author: 'Bank of Bhutan - Digital Banking Services Department', creator: 'Bank of Bhutan', subject: 'GST Deduction Certificate' });
       const pageElements = pdfNode.querySelectorAll('.bob-pdf-page');
 
       for (let i = 0; i < pageElements.length; i++) {
