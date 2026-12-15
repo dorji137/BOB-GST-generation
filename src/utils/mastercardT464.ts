@@ -225,3 +225,13 @@ export async function buildT464Workbook(r: T464Result): Promise<Blob> {
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
+
+// File name: Mastercard_Consolidated_Report-DDMMYYYY (date taken from the report header; a range if several dates)
+export function t464FileName(r: T464Result): string {
+  const days = Array.from(new Set(r.reportDates.filter(d => /^\d{6}$/.test(d))))
+    .map(d => ({ d, t: Date.UTC(2000 + +d.slice(4, 6), +d.slice(2, 4) - 1, +d.slice(0, 2)) }))
+    .sort((a, b) => a.t - b.t)
+    .map(x => x.d.slice(0, 4) + '20' + x.d.slice(4, 6));
+  const date = days.length === 0 ? '' : days.length === 1 ? days[0] : `${days[0]}-${days[days.length - 1]}`;
+  return date ? `Mastercard_Consolidated_Report-${date}.xlsx` : 'Mastercard_Consolidated_Report.xlsx';
+}

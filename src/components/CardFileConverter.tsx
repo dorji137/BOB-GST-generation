@@ -2,7 +2,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { Upload, FileSearch, Download, Search, ShieldCheck, AlertTriangle } from 'lucide-react';
 import bobLogo from '../assets/bob-logo.png';
-import { isT464, parseT464, buildT464Workbook, OUTPUT_COLUMNS } from '../utils/mastercardT464';
+import { isT464, parseT464, buildT464Workbook, t464FileName, OUTPUT_COLUMNS } from '../utils/mastercardT464';
+import { isRejection, parseRejections, buildRejectionWorkbook, rejFileName, REJ_COLUMNS } from '../utils/mastercardRejection';
 
 interface Props { onHome: () => void }
 
@@ -51,6 +52,7 @@ export default function CardFileConverter({ onHome }: Props) {
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [t464Files, setT464Files] = useState<{ name: string; text: string }[]>([]);
   const [t464Page, setT464Page] = useState(0);
+  const [rejFiles, setRejFiles] = useState<{ name: string; text: string }[]>([]);
   const [error, setError] = useState('');
   const [active, setActive] = useState('');
   const [query, setQuery] = useState('');
@@ -58,7 +60,7 @@ export default function CardFileConverter({ onHome }: Props) {
   const [page, setPage] = useState(0);
 
   const handleFiles = async (list: File[]) => {
-    setError(''); setParsed(null); setT464Files([]); setQuery(''); setPage(0); setT464Page(0);
+    setError(''); setParsed(null); setT464Files([]); setRejFiles([]); setQuery(''); setPage(0); setT464Page(0);
     if (!list.length) return;
     setFileName(list.length > 1 ? `${list.length} files` : list[0].name);
     try {
@@ -66,7 +68,13 @@ export default function CardFileConverter({ onHome }: Props) {
       const loaded = await Promise.all(list.map(async f => ({ name: f.name, buf: await f.arrayBuffer() })));
       const texts = loaded.map(f => ({ name: f.name, text: new TextDecoder('latin1').decode(f.buf) }));
       if (texts.some(t => isT464(t.text))) {
+        setMask(true);
         setT464Files(texts.filter(t => isT464(t.text)));
+        return;
+      }
+      if (texts.some(t => isRejection(t.text))) {
+        setMask(false); // the rejection report is used to follow up on specific cards, so full numbers are shown by default
+        setRejFiles(texts.filter(t => isRejection(t.text)));
         return;
       }
       const text = new TextDecoder('utf-8').decode(loaded[0].buf);
@@ -84,13 +92,22 @@ export default function CardFileConverter({ onHome }: Props) {
   };
 
   const t464 = useMemo(() => (t464Files.length ? parseT464(t464Files, { maskCards: mask }) : null), [t464Files, mask]);
+  const rej = useMemo(() => (rejFiles.length ? parseRejections(rejFiles, { maskCards: mask }) : null), [rejFiles, mask]);
+  const downloadRej = async () => {
+    const blob = await buildRejectionWorkbook(rej!);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = rejFileName(rej!);
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
   const t464Total = (k: string) => (t464 ? t464.records.reduce((a, r) => a + ((r[k] as number) ?? 0), 0) : 0);
   const fmt = (n: number) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const downloadT464 = async () => {
     const blob = await buildT464Workbook(t464!);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'Mastercard_Consolidated_Report.xlsx';
+    a.download = t464FileName(t464!);
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -144,7 +161,7 @@ export default function CardFileConverter({ onHome }: Props) {
             <img src={bobLogo} alt="Bank of Bhutan" className="h-14 w-auto" />
             <div className="border-l border-slate-200 pl-3">
               <h1 className="text-base font-bold tracking-tight text-[#0B7BAE]">Master Card File Converter</h1>
-              <p className="text-[11px] text-slate-500 font-medium">Convert card files into a readable format</p>
+              <p className="text-[11px] text-slate-500 font-medium">Master Card file to Excel</p>
             </div>
           </div>
           <button onClick={onHome} className="px-3 py-1.5 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0B7BAE] rounded-lg border border-slate-200 cursor-pointer" id="btn-home">&larr; Home</button>
@@ -162,8 +179,7 @@ export default function CardFileConverter({ onHome }: Props) {
           className="border-2 border-dashed border-slate-300 hover:border-[#1CA7E0] bg-white rounded-2xl p-8 text-center cursor-pointer transition-colors"
           id="converter-dropzone">
           <Upload className="w-8 h-8 mx-auto text-slate-400 mb-2" />
-          <p className="text-sm font-semibold text-slate-700">{fileName ? `Loaded: ${fileName}` : 'Click or drop the Master Card file(s) here'}</p>
-          <p className="text-xs text-slate-400 mt-1">Mastercard ATM report files (T464), or delimited files such as .dlt / .csv. You can select several files at once. Files are read in your browser and never uploaded.</p>
+          <p className="text-sm font-semibold text-slate-700">{fileName ? `Loaded: ${fileName}` : 'Upload Master Card file'}</p>
         </div>
 
         {error && (
@@ -179,7 +195,7 @@ export default function CardFileConverter({ onHome }: Props) {
               <div><span className="text-slate-400 text-xs block">FREC</span><strong className="font-mono">{t464.frec}</strong></div>
               <div><span className="text-slate-400 text-xs block">NREC</span><strong className="font-mono">{t464.nrec}</strong></div>
               <div><span className="text-slate-400 text-xs block">Total transactions</span><strong className="font-mono">{t464.records.length}</strong></div>
-              <div><span className="text-slate-400 text-xs block">Settlement total (USD)</span><strong className="font-mono">{fmt(t464Total('Settlement Amount'))}</strong></div>
+              <div><span className="text-slate-400 text-xs block">Settlement total</span><strong className="font-mono">{fmt(t464Total('Settlement Amount'))}</strong></div>
               <div><span className="text-slate-400 text-xs block">Presentment total</span><strong className="font-mono">{fmt(t464Total('Presentment Amount'))}</strong></div>
               <div><span className="text-slate-400 text-xs block">Processing errors</span><strong className={`font-mono ${t464.errors.length ? 'text-rose-600' : 'text-emerald-600'}`}>{t464.errors.length}</strong></div>
               <div className="ml-auto flex items-center gap-2">
@@ -193,7 +209,7 @@ export default function CardFileConverter({ onHome }: Props) {
 
             {t464.fileChecks.map(c => (
               <div key={c.file} className={`text-xs rounded-xl px-4 py-2 border ${c.ok === false ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-emerald-50 border-emerald-100 text-emerald-800'}`}>
-                <strong>{c.file}</strong>: {c.lines} lines read{c.trailerCount !== null && (c.ok ? `, matches the file trailer count (${c.trailerCount}).` : `, but the file trailer says ${c.trailerCount}. The file may be incomplete.`)}
+                <strong>{c.file}</strong> · {c.ok === false ? `Record count mismatch: file trailer says ${c.trailerCount}, ${c.lines} lines read.` : `${c.lines} lines read`}
               </div>
             ))}
 
@@ -230,12 +246,54 @@ export default function CardFileConverter({ onHome }: Props) {
 
             {t464.errors.length > 0 && (
               <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-800">
-                <strong>{t464.errors.length} processing error(s)</strong> (also listed on the "Processing Errors" sheet of the Excel file):
+                <strong>{t464.errors.length} error(s)</strong>
                 <ul className="mt-2 list-disc pl-5 space-y-0.5">
                   {t464.errors.slice(0, 10).map((e, i) => <li key={i}>{e.file}, line {e.line}: {e.error}</li>)}
                 </ul>
               </div>
             )}
+          </>
+        )}
+
+        {rej && (
+          <>
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">
+              <div><span className="text-slate-400 text-xs block">Report</span><strong>Rejections</strong></div>
+              <div><span className="text-slate-400 text-xs block">Rejected transactions</span><strong className="font-mono">{rej.records.length}</strong></div>
+              <div><span className="text-slate-400 text-xs block">With error details</span><strong className="font-mono text-emerald-600">{rej.withErrors}</strong></div>
+              <div><span className="text-slate-400 text-xs block">Without error details</span><strong className={`font-mono ${rej.withoutErrors ? 'text-rose-600' : ''}`}>{rej.withoutErrors}</strong></div>
+              {rej.summary.filter(x => x.currency !== 'Grand Total' && x.count > 0).map(x => (
+                <div key={x.currency}><span className="text-slate-400 text-xs block">Currency {x.currency}</span><strong className="font-mono">{x.count} / {fmt(x.total)}</strong></div>
+              ))}
+              <div className="ml-auto flex items-center gap-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+                  <input type="checkbox" checked={mask} onChange={e => setMask(e.target.checked)} />
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Mask card numbers
+                </label>
+                <button onClick={downloadRej} className="px-3 py-1.5 bg-[#1CA7E0] hover:bg-[#1592C6] text-white text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer" id="btn-download-rej"><Download className="w-3.5 h-3.5" />Download Excel report</button>
+              </div>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div className="overflow-auto max-h-[60vh]">
+                <table className="w-full text-[11px] border-collapse">
+                  <thead className="sticky top-0">
+                    <tr className="bg-[#1F4E78] text-white">
+                      {(REJ_COLUMNS as readonly string[]).map(h => <th key={h} className="px-2.5 py-2 text-left font-bold whitespace-nowrap border-r border-white/20">{h}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rej.records.slice(0, 500).map((r, ri) => (
+                      <tr key={ri} className={`align-top ${ri % 2 ? 'bg-slate-50' : 'bg-white'}`}>
+                        {[r.fileId, r.date ? r.date.toISOString().slice(0, 10) : '', r.card, r.amount === null ? '' : fmt(r.amount), r.errorCode, r.errorDescription, r.rrn, r.approval, r.mid, r.merchant, r.currency].map((v, ci) => (
+                          <td key={ci} className={`px-2.5 py-1.5 font-mono border-r border-slate-100 whitespace-pre-line ${ci === 5 ? 'min-w-[360px]' : 'whitespace-nowrap'} ${ci === 3 ? 'text-right' : ''}`}>{v}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="p-3 border-t border-slate-100 text-xs text-slate-500">{rej.records.length > 500 ? 'Showing first 500. The Excel file has all records.' : `${rej.records.length} record(s)`}</div>
+            </div>
           </>
         )}
 
@@ -302,9 +360,6 @@ export default function CardFileConverter({ onHome }: Props) {
           </>
         )}
 
-        {!parsed && !t464 && !error && (
-          <div className="flex items-center gap-2 text-xs text-slate-400"><FileSearch className="w-4 h-4" /> Records are grouped by record type (for example header, card and trailer records), each shown as its own table.</div>
-        )}
       </main>
 
       <footer className="bg-slate-900 border-t border-slate-800 py-6 text-center text-[11px] text-slate-400">

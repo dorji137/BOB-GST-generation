@@ -280,10 +280,6 @@ export default function App({ onHome }: { onHome?: () => void } = {}) {
                 &larr; Home
               </button>
             )}
-            <span className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full text-emerald-800 font-semibold shadow-2xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Secure Audit System Live
-            </span>
             {parsedRows.length > 0 && (
               <>
                 <div className="hidden sm:block h-4 w-px bg-slate-200"></div>
@@ -538,12 +534,8 @@ export default function App({ onHome }: { onHome?: () => void } = {}) {
               <div className="p-4 bg-[#1CA7E0]/5 text-[#0B7BAE] rounded-2xl mb-4 shadow-xs border border-[#1CA7E0]/10">
                 <Database className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-bold text-[#0B7BAE] tracking-tight">GST Settlement Terminal</h2>
-              <p className="text-xs text-slate-500 mt-2 max-w-md mx-auto leading-relaxed">
-                Import local bank transaction ledger sheets (.csv, .xlsx, .xls) to auto-clean row data, override MDR channel values, estimate GST withholdings, and print compliance certificates.
-              </p>
               
-              <div className="mt-8 flex flex-wrap gap-3 justify-center">
+              <div className="mt-6 flex flex-wrap gap-3 justify-center">
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   className="px-6 py-3 bg-[#1CA7E0] hover:bg-[#1592C6] text-white text-xs font-bold rounded-xl transition-all shadow-md active:scale-95 flex items-center gap-2 cursor-pointer"
@@ -552,31 +544,6 @@ export default function App({ onHome }: { onHome?: () => void } = {}) {
                   <Upload className="w-4 h-4" />
                   Upload Statement File
                 </button>
-              </div>
-
-              {/* Info Tips */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 w-full text-left pt-8 border-t border-slate-150 text-slate-500 text-xs">
-                <div>
-                  <h4 className="font-bold text-slate-800 flex items-center gap-1.5 font-sans">
-                    <CheckCircle className="w-3.5 h-3.5 text-[#0B7BAE]" />
-                    1. File Cleaning
-                  </h4>
-                  <p className="mt-1 font-normal leading-relaxed text-[11px] text-slate-400">Removes ledger footers, blank values, mismatching headers, and unapproved transactions.</p>
-                </div>
-                <div>
-                  <h4 className="font-bold text-slate-800 flex items-center gap-1.5 font-sans">
-                    <ListFilter className="w-3.5 h-3.5 text-[#0B7BAE]" />
-                    2. Filtering State
-                  </h4>
-                  <p className="mt-1 font-normal leading-relaxed text-[11px] text-slate-400">Pipes transaction streams by Selected Merchant ID and currencies cleanly.</p>
-                </div>
-                <div>
-                  <h4 className="font-bold text-slate-800 flex items-center gap-1.5 font-sans">
-                    <Award className="w-3.5 h-3.5 text-[#0B7BAE]" />
-                    3. Cert Generation
-                  </h4>
-                  <p className="mt-1 font-normal leading-relaxed text-[11px] text-slate-400">Creates instant government-ready PDF transaction summary deduction certificates.</p>
-                </div>
               </div>
             </div>
           ) : (
@@ -592,10 +559,10 @@ export default function App({ onHome }: { onHome?: () => void } = {}) {
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-amber-300 uppercase tracking-widest leading-none mb-1">
-                        Official Statement Built
+                        Certificate ready
                       </h4>
                       <p className="text-xs text-slate-200 font-normal leading-relaxed">
-                        The official Bank of Bhutan GST Deduction audit report for <span className="font-bold underline text-white">{monthlyCertificates[0].monthName}</span> is ready for instant export.
+                        GST deduction certificate for <span className="font-bold text-white">{monthlyCertificates[0].monthName}</span>
                       </p>
                     </div>
                   </div>
@@ -784,10 +751,6 @@ export default function App({ onHome }: { onHome?: () => void } = {}) {
       <footer className="mt-auto bg-slate-900 border-t border-slate-800 py-6 text-center text-[11px] text-slate-400" id="site-footer">
         <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
           <p>&copy; 2026 <strong className="text-slate-300">Dorji Lhendup Tenzin</strong> (EID 2892). All rights reserved.</p>
-          <div className="flex gap-4">
-            <span>Server Time: <strong className="text-slate-300 font-mono">2026-06-09 09:04:06 UTC</strong></span>
-            <span>Channel Default Rates: <strong className="text-slate-300">POS (3%), IPG (3.5%), GST (5%)</strong></span>
-          </div>
         </div>
       </footer>
     </div>

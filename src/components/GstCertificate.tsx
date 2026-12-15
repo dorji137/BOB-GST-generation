@@ -203,10 +203,6 @@ export default function GstCertificate({ summary, settings }: GstCertificateProp
       <div className="bg-slate-950 p-5 text-white flex justify-between items-center border-b border-slate-800">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-[10px] bg-slate-850 text-sky-200 font-bold px-2 py-0.5 rounded-md border border-slate-700/80 uppercase">
-              Bhutanese Standard Compliant
-            </span>
           </div>
           <h3 className="text-sm font-bold mt-1 tracking-tight">{summary.monthName} Certificate</h3>
         </div>
@@ -292,9 +288,8 @@ export default function GstCertificate({ summary, settings }: GstCertificateProp
         {/* Small footer print indicator */}
         <div className="mt-6 pt-4 border-t border-slate-100 flex justify-between items-center text-[10px] text-slate-400">
           <span className="flex items-center gap-1 font-mono uppercase bg-slate-50 border border-slate-100 rounded px-1.5 py-0.5 text-[9px] font-bold text-[#0B7BAE]">
-            {summary.monthlyTxnCount} transactions verified
+            {summary.monthlyTxnCount} transactions
           </span>
-          <span>Click Button to Download Official PDF</span>
         </div>
       </div>
 
